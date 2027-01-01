@@ -219,7 +219,7 @@ dialog form,dialog .d{padding:24px}.grid2{display:grid;grid-template-columns:1fr
 .tv .ayv{background:var(--u);color:#fff;padding:4vh 4vw;display:flex;flex-direction:column;justify-content:center;gap:3vh;text-align:center}.tv .ayv blockquote{margin:0;font-size:2.7vw;line-height:1.4}.tv .ayv p{color:var(--k);font-size:2.1vw}
 .tv .jalan{min-height:5.4vh}
 .tv{background:linear-gradient(180deg,var(--ug) 12%,var(--u) 62%,var(--ug))}.tv .langit{background:none!important;opacity:1}.tv .busur,.tv .surya{display:none}.tv .langit .siluet{left:-3%;right:auto;height:82%;fill:#ffffff0d}.tv.hening .langit .siluet{left:50%;transform:translateX(-50%);height:96%}
-.tv .tengah{min-height:0}.tv .pesanb{background:none!important;border-radius:0}.tv:not(.hening) .tengah{grid-template-columns:31% minmax(0,1fr);gap:0;padding:0}.tv:not(.hening) .pesanb{padding:0 1.6vw;width:100%}
+.tv .padam{position:fixed;inset:0;background:#000;z-index:99;cursor:none}.tv .tengah{min-height:0}.tv .pesanb{background:none!important;border-radius:0}.tv:not(.hening) .tengah{grid-template-columns:31% minmax(0,1fr);gap:0;padding:0}.tv:not(.hening) .pesanb{padding:0 1.6vw;width:100%}
 .tv .panel{background:none;border-radius:0;color:#fff}.tv .tay h2{color:#fff}.tv .ttk i{background:#ffffff4d;box-shadow:none}.tv .ttk i.on{background:var(--k)}
 .tv .tps{background:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 11%);mask-image:linear-gradient(90deg,transparent,#000 11%)}
 .tv .kasv{padding:3vh 4vw 6vh 2.6vw}.tv .kasv header p,.tv .kasv dt,.tv .kgt small,.tv .kgt span,.tv .umm>div>p:first-child,.tv .dns .cat{color:#C3CDE2}.tv .sal b,.tv .kgt b,.tv .dns b{color:var(--k)}.tv .kasv dl,.tv .kgt>div{border-color:#ffffff2e}.tv .msk dd,.tv .tkp b{color:#8FE0B0}.tv .klr dd{color:#FFB3A8}.tv .tay .maju{background:#ffffff2b}
@@ -813,12 +813,15 @@ function Layar({m}){const kini=useKini(),b=berikut(kini,m),im=useImam(m),[n,sn]=
   // bila internet sedang putus, tayangan terakhir tetap dipakai
   useEffect(()=>{let a=1;navigator.onLine!==false&&muatTayangan(m).then(d=>a&&sx(y=>d.sl.length||!y.sl.length?d:y)).catch(()=>{});return()=>{a=0}},[n]);
   const jd=(m.jeda_iqamah??10)*60,jumat=hariKe(b.iso)===5,sejak=k=>b.dt-b.s[k]*60,lw=WAKTU.find(([k])=>sejak(k)>=0&&sejak(k)<(k==='dzuhur'&&jumat?2700:jd+600)),jum=lw&&lw[0]==='dzuhur'&&jumat,si=lw?jd-sejak(lw[0]):0;
+  // layar padam dari 5 menit sebelum waktu Jumat masuk sampai 45 menit sesudahnya
+  const padam=jumat&&sejak('dzuhur')>=-300&&sejak('dzuhur')<2700;
   const w=wib(kini).toISOString(),i=x.sl.length?Math.floor(kini/1000/LAMA)%x.sl.length:0,s=x.sl[i],hening=lw||!s,imsak=(hijriah(b.iso,m.koreksi_hijriah)||{}).b===9;
   return <div className={'tv'+(hening?' hening':'')} data-tema={m.tema} onDoubleClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()} title="Klik dua kali untuk layar penuh"><header><div><h1>{m.nama}</h1><p>{tglPanjang(b.iso)}, {teksH(b.iso,m.koreksi_hijriah)}</p></div><div className="jam">{w.slice(11,16).replace(':','.')}<span style={{fontSize:'.45em',color:'var(--k)'}}> {w.slice(17,19)}</span></div></header>
   <div className="tengah"><Langit b={b}/><div className="pesanb">{jum?<><span>Waktu Jumat telah masuk</span><b className="kt">Dengarkan khutbah</b></>:lw&&si<=0?<><span>Shalat {lw[1]}</span><b className="kt">Luruskan dan rapatkan saf</b><span>Mohon matikan suara telepon</span></>:lw?<><span>Iqamah {lw[1]} dalam</span><b>{String(Math.floor(si/60)).padStart(2,'0')}:{String(si%60).padStart(2,'0')}</b>{im(b.iso,lw[0])&&<span>Imam {im(b.iso,lw[0])}</span>}</>:<><span>Menuju {b.nama}</span><b>{b.hms}</b>{imamBerikut(b,im)&&<span>Imam {imamBerikut(b,im)}</span>}</>}</div>
     {!hening&&<div className="panel"><Tayang key={i+s.t} s={s} m={m}/>{x.sl.length>1&&<div className="ttk" aria-hidden="true">{x.sl.map((_,k)=><i key={k} className={k===i?'on':''}/>)}</div>}</div>}</div>
   <div className="enam" style={imsak?{gridTemplateColumns:'repeat(7,1fr)'}:null}>{imsak&&<div><span>Imsak</span><b className="num">{jm(b.s.subuh-10)}</b></div>}{[WAKTU[0],['terbit','Terbit'],...WAKTU.slice(1)].map(([k,nm])=><div key={k} className={(lw?lw[0]:b.kunci)===k?'dekat':''}><span>{k==='dzuhur'&&jumat?'Jumat':nm}</span><b className="num">{jm(b.s[k])}</b></div>)}</div>
-  <div className="jalan"><span>{lw&&si<=0||jum?'':x.t.join('     ✦     ')||m.nama}</span></div></div>}
+  <div className="jalan"><span>{lw&&si<=0||jum?'':x.t.join('     ✦     ')||m.nama}</span></div>
+  {padam&&<div className="padam" aria-hidden="true"/>}</div>}
 
 /* ------------------------------------------------ ADMIN: DEFINISI MODUL */
 const S=['admin','sekretaris'],B=['admin','bendahara'],JK=[['L','Laki-laki'],['P','Perempuan']],thH=()=>(hijriah(hariIni())||{t:1448}).t;
