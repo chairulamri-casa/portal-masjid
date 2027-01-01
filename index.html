@@ -387,6 +387,8 @@ if(CONTOH){
     async jadwalImam(m,a,z){const o=[],pl=(db.imam_rawatib.find(x=>x.masjid_id===m)||{pola:{}}).pola,rt=t=>(t||'').trim(),n=t=>rt(t).toLowerCase();for(let t=a,i=0;t<=z&&i<63;t=tambah(t,1),i++)WAKTU.forEach(([w])=>{let nama;if(hariKe(t)===5&&w==='dzuhur')nama=(db.petugas_jumat.find(j=>j.masjid_id===m&&j.tanggal===t)||{}).imam;else{const b=rt((pl[hariKe(t)]||{})[w]),q=[...db.imam_pengganti].reverse().find(q=>q.masjid_id===m&&t>=q.mulai&&t<=q.selesai&&(q.waktu==='semua'||q.waktu===w)&&(!n(q.menggantikan)||n(q.menggantikan)===n(b)));nama=q?q.nama:b}if(rt(nama))o.push({tanggal:t,waktu:w,nama})});return o},
     async saldoRekening(m){const o={};db.kas.filter(k=>k.masjid_id===m&&k.tanggal<=hariIni()).forEach(k=>{const i=k.rekening_id||0;o[i]=(o[i]||0)+(k.jenis==='masuk'?k.jumlah:-k.jumlah)});return Object.entries(o).map(([i,saldo])=>({rekening_id:+i||null,saldo}))},
     async simpanJadwal(b){b.forEach(r=>{const x=db.petugas_jumat.find(y=>y.masjid_id===r.masjid_id&&y.tanggal===r.tanggal);x?Object.assign(x,r):db.petugas_jumat.push({...r,id:Math.max(0,...db.petugas_jumat.map(y=>y.id))+1})})},
+    async pengurus(){return true},async catat(){},
+    async rekapKunjungan(m){const h=hariIni(),hr=[12,9,18,7,11,25,14,8,10,6,13,9,5,4].map((n,i)=>({t:tambah(h,-i),n}));return{hari_ini:12,tujuh:96,tigapuluh:151,total:151,mulai:tambah(h,-13),harian:hr,bacaan:[...db.tausiah.filter(t=>t.masjid_id===m).slice(0,2).map((t,i)=>({jenis:'tausiah',judul:t.judul,tanggal:t.tanggal,n:41-i*17})),...db.berita.filter(t=>t.masjid_id===m).slice(0,2).map((t,i)=>({jenis:'berita',judul:t.judul,tanggal:t.tanggal,n:19-i*8}))],halaman:[{h:'beranda',n:140},{h:'jumat',n:52},{h:'galeri',n:33}]}},
     async timpa(t,b,k){b.forEach(r=>{const x=db[t].find(y=>y.masjid_id===r.masjid_id&&y[k]===r[k]);x?Object.assign(x,r):db[t].push({...r,id:Math.max(0,...db[t].map(y=>y.id))+1})})},
     async unggahNaskah(m,b){return this.unggah(m,b)},
     async unggahBukti(m,b){return this.unggah(m,b)},async urlBukti(p){return p},async bolehFoto(){return true},
@@ -418,6 +420,9 @@ if(CONTOH){
     async unggahNaskah(m,blob){const p=`${m}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.pdf`;cek(await sb.storage.from('naskah').upload(p,blob,{contentType:'application/pdf',cacheControl:'31536000'}));return sb.storage.from('naskah').getPublicUrl(p).data.publicUrl},
     async unggahBukti(m,blob){const p=`${m}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;cek(await sb.storage.from('bukti').upload(p,blob,{contentType:'image/jpeg'}));return p},
     async urlBukti(p){return cek(await sb.storage.from('bukti').createSignedUrl(p,600)).signedUrl},
+    async pengurus(){const{data}=await sb.auth.getSession();return!!data.session},
+    async catat(m,h){cek(await pub.rpc('catat_kunjungan',{p_masjid:m,p_halaman:h}))},
+    async rekapKunjungan(m){return cek(await sb.rpc('rekap_kunjungan',{p_masjid:m}))},
     async rekap(m){return cek(await pub.rpc('rekap_publik',{p_masjid:m}))||{zakat:[],qurban:[],santri:[]}},
     async tetapkan(email,m,peran,nama){cek(await sb.rpc('tetapkan_pengguna',{p_email:email,p_masjid:m,p_peran:peran,p_nama:nama||null}))},
     async unggah(m,blob){const p=`${m}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;cek(await sb.storage.from('masjid').upload(p,blob,{contentType:'image/jpeg',cacheControl:'31536000'}));return sb.storage.from('masjid').getPublicUrl(p).data.publicUrl},
@@ -698,8 +703,27 @@ function Tausiah({m,d,sub}){const[x,g,ul]=useMuat(()=>api.list('tausiah',{eq:{ma
   return <><div className="mhd"><FotoImam m={m} k="sd"/><div><h1>Mimbar Imam</h1><p className="redup" style={{margin:'6px 0 0'}}>Tausiah{m.imam_nama?' '+m.imam_nama:' imam masjid'}, terbit setiap Jumat.</p>{m.imam_profil&&<p style={{margin:'8px 0 0',maxWidth:'65ch'}}>{m.imam_profil}</p>}</div></div>
    <div className="dua baca">{x.length?<div className="mdf">{x.map(t=><article key={t.id}><small className="redup">{tglPanjang(t.tanggal)}</small><h2><a href={d+'/tausiah/'+t.id}>{t.judul}</a></h2><p>{cuplik(t.isi,230)}</p>{t.ayat_sumber&&<span className="redup kecil">{t.ayat_sumber}</span>}</article>)}</div>:<Kosong>Belum ada tausiah yang terbit.</Kosong>}<aside><ShalatRingkas m={m} d={d}/></aside></div></>}
 
+/* ------------------------------------------------ PENGUNJUNG */
+const HALKUNJUNG={beranda:'Beranda',profil:'Profil',shalat:'Jadwal shalat bulanan',imam:'Imam rawatib',jumat:'Petugas Jumat',kegiatan:'Kajian dan kegiatan',donasi:'Program dan donasi',zakat:'Zakat',qurban:'Qurban',wakaf:'Aset wakaf',tpa:'TPA',kas:'Laporan kas',tausiah:'Daftar Mimbar Imam',naskah:'Naskah khutbah',berita:'Daftar berita',galeri:'Galeri',kontak:'Kontak'};
+// satu perangkat dihitung sekali per hari untuk setiap halaman; pengurus yang sedang masuk tidak dihitung
+const tercatat=new Set();
+async function catatKunjungan(m,p){const id=hariIni()+'|'+m.id+'|'+p;if(tercatat.has(id))return;tercatat.add(id);
+  try{const N='shafkita-kunjungan',b=()=>{const s=JSON.parse(localStorage.getItem(N)||'[]');return Array.isArray(s)?s.filter(x=>x.startsWith(hariIni()+'|')):[]};
+    if(b().includes(id)||await api.pengurus())return;await api.catat(m.id,p);localStorage.setItem(N,JSON.stringify([...b(),id]))}catch(e){}}
+function useKunjungan(m,hal,sub){useEffect(()=>{if(hal==='layar')return;catatKunjungan(m,'pengunjung');const baca=(hal==='berita'||hal==='tausiah')&&/^\d{1,12}$/.test(sub||''),p=baca?hal+'/'+sub:HALKUNJUNG[hal]?hal:'beranda';
+  // tulisan baru dihitung terbaca setelah dibuka 5 detik
+  const t=setTimeout(()=>catatKunjungan(m,p),baca?5000:0);return()=>clearTimeout(t)},[m.id,hal,sub])}
+function Pengunjung({m}){const[x,g,ul]=useMuat(()=>api.rekapKunjungan(m.id),[m.id]);if(!x)return <><h1 className="jdl">Pengunjung website</h1><Muat g={g} ulang={ul}/></>;
+  const mx=Math.max(1,...x.harian.map(z=>+z.n));
+  return <><div className="baris antara jdl"><h1>Pengunjung website</h1><button className="tmb g" onClick={ul}>Muat ulang</button></div>
+  <div className="angka num">{[['Hari ini',x.hari_ini],['7 hari terakhir',x.tujuh],['30 hari terakhir',x.tigapuluh],['Sejak dihitung',x.total]].map(([a,n])=><div key={a}><span>{a}</span><b>{ang(n)}</b></div>)}</div>
+  <p className="redup">Satu perangkat dihitung sekali sehari, jadi orang yang datang lagi besok dihitung lagi. Pengurus yang sedang masuk tidak dihitung.{x.mulai&&` Penghitungan dimulai ${tglPanjang(x.mulai)}.`}</p>
+  <div className="papan" style={{marginBottom:24}}><h2 className="jdl">Tulisan yang dibaca</h2>{x.bacaan.length?<div className="gul"><table><thead><tr><th>Judul</th><th>Bagian</th><th>Terbit</th><th className="kanan">Pembaca</th></tr></thead><tbody>{x.bacaan.map((z,i)=><tr key={i}><td>{z.judul}</td><td>{z.jenis==='tausiah'?'Mimbar Imam':'Berita'}</td><td>{tglPendek(z.tanggal)}</td><td className="kanan num"><b>{ang(z.n)}</b></td></tr>)}</tbody></table></div>:<p className="redup">Belum ada tulisan yang dibaca sejak penghitungan dimulai.</p>}</div>
+  <div className="dua" style={{gap:24}}><div className="papan"><h2 className="jdl">14 hari terakhir</h2><table className="num kecil"><tbody>{x.harian.map(z=><tr key={z.t}><td style={{whiteSpace:'nowrap',width:1}}>{tglPendek(z.t)}</td><td><i aria-hidden="true" style={{display:'block',height:12,borderRadius:3,background:'var(--u)',width:(+z.n/mx*100)+'%'}}/></td><td className="kanan" style={{width:1}}>{ang(z.n)}</td></tr>)}</tbody></table></div>
+  <div className="papan"><h2 className="jdl">Halaman yang dibuka</h2>{x.halaman.length?<table className="num kecil"><tbody>{x.halaman.map(z=><tr key={z.h}><td>{HALKUNJUNG[z.h]||z.h}</td><td className="kanan">{ang(z.n)}</td></tr>)}</tbody></table>:<p className="redup">Belum ada.</p>}<p className="redup kecil" style={{margin:'10px 0 0'}}>Dalam 30 hari terakhir.</p></div></div></>}
+
 /* ------------------------------------------------ HALAMAN MASJID */
-function Situs({m,hal,sub,sub2}){const d='#/m/'+m.slug;
+function Situs({m,hal,sub,sub2}){const d='#/m/'+m.slug;useKunjungan(m,hal,sub);
   useEffect(()=>{document.title=m.nama;return()=>{document.title=K.NAMA_PORTAL}},[m.nama]);
   const menu=[['Beranda',m.khusus?'#/':d],['Profil',d+'/profil'],['Jadwal',[['Jadwal shalat bulanan',d+'/shalat'],['Imam rawatib',d+'/imam'],['Petugas Jumat',d+'/jumat'],['Kajian dan kegiatan',d+'/kegiatan']]],['Layanan',[['Program dan donasi',d+'/donasi'],['Zakat',d+'/zakat'],['Qurban',d+'/qurban'],['Aset wakaf',d+'/wakaf'],['TPA',d+'/tpa']]],['Laporan kas',d+'/kas'],['Kabar',[['Mimbar Imam',d+'/tausiah'],['Naskah khutbah',d+'/naskah'],['Berita dan pengumuman',d+'/berita'],['Galeri',d+'/galeri']]],['Kontak',d+'/kontak']];
   const H={profil:Profil,shalat:Bulanan,jumat:Jumat,naskah:Naskah,imam:Rawatib,kegiatan:Kegiatan,donasi:Donasi,zakat:Zakat,qurban:Qurban,wakaf:Wakaf,tpa:Tpa,kas:Kas,berita:Berita,tausiah:Tausiah,galeri:Galeri,kontak:Kontak}[hal];
@@ -1042,10 +1066,10 @@ function Admin({segarPublik}){const[hak,sh]=useState(CONTOH?hakContoh:undefined)
   const kunci=m?m.id:0;
   return <div className="adm" data-tema={m&&m.tema}><aside className={'sisi'+(bk?' buka':'')}><h3>{K.NAMA_PORTAL}</h3>{hak.superadmin&&<><T k="semua">Semua masjid</T><T k="pengguna">Pengguna</T><p>Masjid yang dikelola</p></>}
    {b.length>1?<select aria-label="Masjid yang dikelola" style={{color:'var(--teks)',margin:'4px 0 10px'}} value={m.id} onChange={e=>{sm(+e.target.value);buka('ringkasan')}}>{b.map(x=><option key={x.id} value={x.id}>{x.nama}</option>)}</select>:null}
-   {m&&<><T k="ringkasan">Ringkasan</T>{boleh('pesan')&&<T k="pesan">Pesan masuk</T>}{grup.map(([n,ks])=>{const z=ks.filter(boleh);return z.length?<React.Fragment key={n}><p>{n}</p>{z.map(k=><T key={k} k={k}>{nm(k)}</T>)}</React.Fragment>:null})}</>}
+   {m&&<><T k="ringkasan">Ringkasan</T>{boleh('pesan')&&<T k="pesan">Pesan masuk</T>}<T k="pengunjung">Pengunjung</T>{grup.map(([n,ks])=>{const z=ks.filter(boleh);return z.length?<React.Fragment key={n}><p>{n}</p>{z.map(k=><T key={k} k={k}>{nm(k)}</T>)}</React.Fragment>:null})}</>}
    <p>Akun</p><T k="akun">Kata sandi</T><button onClick={()=>location.hash='#/'}>Lihat portal</button><button onClick={keluar}>Keluar</button></aside>
   <div><div className="atas"><button className="garis3" aria-label="Menu admin" onClick={()=>sbk(!bk)}>☰</button><b>{m?m.nama:K.NAMA_PORTAL}</b></div>
-  <main className="ruang" onClick={()=>bk&&sbk(false)}>{hal==='semua'?<SemuaMasjid b={b} segar={segar} pilih={id=>{sm(id);buka('ringkasan')}}/>:hal==='pengguna'?<Pengguna b={b}/>:hal==='akun'?<Akun/>:!m?<Kosong>Belum ada masjid.</Kosong>:hal==='identitas'?<Identitas key={kunci} m={m} segar={segar}/>:hal==='pesan'?<Pesan key={kunci} m={m}/>:hal==='ringkasan'?<Ringkasan key={kunci} m={m} buka={buka} boleh={boleh}/>:hal==='imam'?<ImamRawatib key={kunci} m={m} peran={pr} uid={hak.uid}/>:hal==='kas'?<BukuKas key={kunci} m={m} peran={pr} uid={hak.uid} buka={buka}/>:<Kelola key={hal+kunci} k={hal} m={m} peran={pr} uid={hak.uid}/>}</main></div></div>}
+  <main className="ruang" onClick={()=>bk&&sbk(false)}>{hal==='semua'?<SemuaMasjid b={b} segar={segar} pilih={id=>{sm(id);buka('ringkasan')}}/>:hal==='pengguna'?<Pengguna b={b}/>:hal==='akun'?<Akun/>:!m?<Kosong>Belum ada masjid.</Kosong>:hal==='identitas'?<Identitas key={kunci} m={m} segar={segar}/>:hal==='pesan'?<Pesan key={kunci} m={m}/>:hal==='pengunjung'?<Pengunjung key={kunci} m={m}/>:hal==='ringkasan'?<Ringkasan key={kunci} m={m} buka={buka} boleh={boleh}/>:hal==='imam'?<ImamRawatib key={kunci} m={m} peran={pr} uid={hak.uid}/>:hal==='kas'?<BukuKas key={kunci} m={m} peran={pr} uid={hak.uid} buka={buka}/>:<Kelola key={hal+kunci} k={hal} m={m} peran={pr} uid={hak.uid}/>}</main></div></div>}
 
 /* ------------------------------------------------ RUTE */
 function App(){const[h,sh]=useState(location.hash),[b,g,ul]=useMuat(()=>api.list('masjid',{urut:'nama'}),[]);
