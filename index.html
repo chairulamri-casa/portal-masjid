@@ -9,7 +9,6 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="SHAFKITA">
 <meta property="og:locale" content="id_ID">
-<meta property="og:url" content="https://masjidlambadalhok.web.id/">
 <meta property="og:title" content="Masjid Tgk. Chik Lambada Lhok">
 <meta property="og:description" content="Jadwal shalat, khatib Jumat, kegiatan, dan laporan kas masjid. Gampong Lambada Lhok, Baitussalam, Aceh Besar.">
 <meta property="og:image" content="https://masjidlambadalhok.web.id/pratinjau.jpg">
@@ -22,6 +21,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&family=Amiri+Quran&family=Reem+Kufi:wght@500;600;700&display=swap" rel="stylesheet">
 
+<script>
+// Tautan dari Facebook (?ke=m/nama-masjid/tausiah/8) diteruskan ke halaman yang dimaksud
+(function(){var k=new URLSearchParams(location.search).get('ke');if(k&&!location.hash&&/^m(\/[a-z0-9-]+)+$/.test(k))history.replaceState(null,'',location.pathname+'#/'+k)})();
+</script>
 <script>
 /* ============================ PENGATURAN ============================
    Isi dua baris di bawah dengan data proyek Supabase:
@@ -683,8 +686,10 @@ function MimbarImam({m,d,b}){const t=b[0];return <section className="bag"><div c
   <div className="mis"><div className="baris antara"><h2>Mimbar Imam</h2><a href={d+'/tausiah'}>Semua edisi</a></div><p className="redup" style={{margin:'4px 0 16px'}}>Edisi {tglPanjang(t.tanggal)}</p><h3><a href={d+'/tausiah/'+t.id}>{t.judul}</a></h3>{t.ayat_arab&&t.ayat_arab.length<260&&<p className="ar" lang="ar" dir="rtl">{t.ayat_arab}</p>}<p>{cuplik(t.isi,260)}</p><a className="tmb" href={d+'/tausiah/'+t.id}>Baca tausiah</a></div>
   {b.length>1&&<div className="msb"><h3>Edisi sebelumnya</h3><DaftarEdisi b={b.slice(1,4)} d={d}/></div>}</div></section>}
 function Bagikan({m,jalur,judul,isi,nama,cetak}){const[ok,so]=useState(''),dasar=alamatWeb(m),web=dasar&&(m.domain?`${dasar}/#/m/${m.slug}/${jalur}`:`${dasar}/${jalur}`),teks=[judul,isi,web].filter(Boolean).join('\n\n');
+  // Facebook membuang bagian setelah tanda #, jadi halamannya dititipkan lewat ?ke=
+  const fb=web&&web.replace(/(\?[^#]*)?#\//,'?ke='),salinFb=()=>{navigator.clipboard&&navigator.clipboard.writeText([judul,isi].filter(Boolean).join('\n\n')).then(()=>so('Judul dan cuplikan sudah tersalin. Tempel di kolom tulisan Facebook.'),()=>{})};
   const salin=()=>navigator.clipboard?navigator.clipboard.writeText(web||teks).then(()=>so(web?'Tautan tersalin.':'Teks tersalin.'),()=>so('Tidak bisa disalin di peramban ini.')):so('Tidak bisa disalin di peramban ini.');
-  return <div className="baris bgk tanpa"><b>Bagikan {nama} ini</b><a className="tmb s" target="_blank" rel="noopener" href={'https://wa.me/?text='+encodeURIComponent(teks)}>WhatsApp</a>{web&&<a className="tmb g s" target="_blank" rel="noopener" href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(web)}>Facebook</a>}<button className="tmb g s" onClick={salin}>{web?'Salin tautan':'Salin teks'}</button>{cetak&&<button className="tmb g s" onClick={()=>window.print()}>Cetak</button>}{ok&&<span role="status" className="redup kecil">{ok}</span>}</div>}
+  return <div className="baris bgk tanpa"><b>Bagikan {nama} ini</b><a className="tmb s" target="_blank" rel="noopener" href={'https://wa.me/?text='+encodeURIComponent(teks)}>WhatsApp</a>{web&&<a className="tmb g s" target="_blank" rel="noopener" href={'https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(fb)} onClick={salinFb}>Facebook</a>}<button className="tmb g s" onClick={salin}>{web?'Salin tautan':'Salin teks'}</button>{cetak&&<button className="tmb g s" onClick={()=>window.print()}>Cetak</button>}{ok&&<span role="status" className="redup kecil">{ok}</span>}</div>}
 function Tausiah({m,d,sub}){const[x,g,ul]=useMuat(()=>api.list('tausiah',{eq:{masjid_id:m.id},urut:'tanggal',turun:true}),[m.id]);if(!x)return <Muat g={g} ulang={ul}/>;
   if(sub){const t=x.find(r=>r.id===+sub);if(!t)return <Kosong>Tausiah ini tidak ditemukan. <a href={d+'/tausiah'}>Lihat semua edisi</a>.</Kosong>;const lain=x.filter(r=>r.id!==t.id).slice(0,5),nama=t.penulis||m.imam_nama;
     return <div className="dua baca"><article><p className="tanpa"><a href={d+'/tausiah'}>Semua edisi Mimbar Imam</a></p><div className="cetak"><b>{m.nama}</b></div><h1>{t.judul}</h1><p className="redup" style={{margin:'10px 0 22px'}}>Mimbar Imam, edisi {tglPanjang(t.tanggal)}{teksH(t.tanggal,m.koreksi_hijriah)&&`, ${teksH(t.tanggal,m.koreksi_hijriah)}`}</p><Ayat t={t}/><div className="isib"><Para t={t.isi}/></div>{nama&&<div className="ttim"><FotoImam m={t.penulis&&t.penulis!==m.imam_nama?{imam_nama:t.penulis}:m} k="kc"/><div><b>{nama}</b><div className="redup kecil">{t.penulis&&t.penulis!==m.imam_nama?'Penulis':'Imam '+m.nama}</div></div></div>}<Bagikan m={m} jalur={'tausiah/'+t.id} judul={t.judul} isi={cuplik(t.isi,220)} nama="tausiah" cetak/></article>
