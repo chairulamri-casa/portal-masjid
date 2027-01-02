@@ -241,7 +241,15 @@ dialog form,dialog .d{padding:24px}.grid2{display:grid;grid-template-columns:1fr
 .tv .jmt.pj h2{font-size:2.5vw}.tv .jmt.pj p{font-size:1.6vw}.tv .jmt.pj .tem{font-size:1.85vw}.tv .jmt.pj .lkg{max-width:23vw}
 .tv .ayv{background:none;padding:4vh 6vw 6vh 4vw}.tv .dns>img{height:86%;border-radius:.8vw}
 .tv .jalan{background:#0a1226;color:#fff}
-@media(max-aspect-ratio:1/1){.tv:not(.hening) .tengah{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.tv .enam{grid-template-columns:repeat(3,1fr)!important}.tv .jmt .lkg{height:26vh}}
+/* layar TV cerah: putih, kuning, hitam. Saat shalat berlangsung layar menjadi hitam supaya tidak menyilaukan jamaah */
+.tv{--k:#FFC61A;--u:#141414;--ug:#141414;background:#fff;color:#141414}.tv header{border-bottom:.45vw solid var(--k);padding:1.8vh 2.4vw}.tv header p{color:#4a4a4a}.tv .jam span{color:#6b6b6b!important}.tv .kasv header{border:0;padding:0}
+.tv .pesanb b{color:#141414}.tv .langit .siluet{fill:#0000000d}.tv:not(.hening) .tengah{background:linear-gradient(90deg,var(--k) 31%,#fff 31%)}.tv:not(.hening) .langit{right:auto;width:31%;overflow:hidden}.tv:not(.hening) .langit .siluet{left:0;width:100%;height:auto;bottom:0}.tv.hening .tengah{background:var(--k)}
+.tv .panel,.tv .tay h2{color:#141414}.tv .ttk i{background:#c9c9c9}.tv .ttk i.on{background:#141414}
+.tv .kasv header p,.tv .kasv dt,.tv .kgt small,.tv .kgt span,.tv .umm>div>p:first-child,.tv .dns .cat{color:#555}.tv .sal b,.tv .kgt b,.tv .dns b,.tv .jmt .tem{color:#141414}.tv .kasv dl,.tv .kgt>div{border-color:var(--k)}.tv .msk dd,.tv .tkp b{color:#14703F}.tv .klr dd{color:#B3261E}.tv .tay .maju{background:#e6e6e6}
+.tv .umm>div>p:first-child,.tv .ayv p{color:#141414;background:var(--k);padding:.5vh 1.2vw;border-radius:.4vw;font-weight:600}.tv .umm>div>p:first-child{align-self:flex-start}.tv .ayv p{align-self:center}.tv .ayv blockquote{color:#141414}.tv .tps,.tv .tps img,.tv .prg.bg>img,.tv .umm.bg>img{-webkit-mask-image:none;mask-image:none}.tv .tps>i{display:none}
+.tv .enam{background:#141414;color:#fff}.tv .enam div{border-top:0}.tv .enam div+div{border-left:1px solid #ffffff24}.tv .enam .dekat{background:var(--k);color:#141414}.tv .jalan{background:#fff;color:#141414}
+.tv.shalat,.tv.shalat .tengah,.tv.shalat .jalan{background:#000!important}.tv.shalat{color:#fff}.tv.shalat header{border-color:#2b2b2b}.tv.shalat header p{color:#bdbdbd}.tv.shalat .pesanb b{color:var(--k)}.tv.shalat .langit .siluet{fill:#ffffff0d}.tv.shalat .enam{background:#000}
+@media(max-aspect-ratio:1/1){.tv:not(.hening) .tengah{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);background:#fff}.tv:not(.hening) .langit{display:none}.tv:not(.hening) .pesanb{background:var(--k)!important;padding:2vh 2vw}.tv .enam{grid-template-columns:repeat(3,1fr)!important}.tv .jmt .lkg{height:26vh}}
 @media(prefers-reduced-motion:reduce){.tv .tay{animation:none}}
 @media(prefers-reduced-motion:reduce){.tv .jalan span{animation-duration:140s}}
 @media print{.kepala,.kaki,.contoh,.langit,.tanah,.tanpa,.sisi,.atas,.lap .angka{display:none!important}.cetak{display:block}.adm{display:block;background:#fff}.ruang,.papan{padding:0;border:0}.kop{text-align:center;border-bottom:2px solid #000;padding-bottom:10px;margin-bottom:16px}.kop b{font-size:14pt}.kop h2{margin-top:10px}.gul{overflow:visible}.papan .gul{margin:0}tr,.ttd{break-inside:avoid}.kw #akar{display:none}.kw .kwitansi{display:block}.kwitansi td{border:0;border-bottom:1px solid #ccc;padding:8px}.kwitansi td:first-child{width:170px}body{font-size:11pt}.bag{padding:0;border:0!important;background:#fff}.w{width:100%}th{background:#eee!important}.ttd{display:grid;text-align:center;margin-top:36px;align-items:end}.ttd .jbt{padding-bottom:64px}@page{margin:18mm}}
@@ -251,7 +259,7 @@ dialog form,dialog .d{padding:24px}.grid2{display:grid;grid-template-columns:1fr
 <div id="akar"><p style="padding:40px;text-align:center">Memuat portal…</p></div>
 
 <script type="text/babel" data-presets="react">
-const {useState,useEffect,useMemo,useRef,useCallback}=React;
+const {useState,useEffect,useMemo,useRef,useCallback,useLayoutEffect}=React;
 const K=window.KONFIG, CONTOH=!K.SUPABASE_URL||!K.SUPABASE_KEY;
 
 /* ------------------------------------------------ WAKTU (WIB) */
@@ -696,7 +704,9 @@ function Rawatib({m,d}){const h=hariIni(),[a,sa]=useState(awalPekan(h,6)),[ok,so
 
 /* ------------------------------------------------ MIMBAR IMAM */
 const FotoImam=({m,k})=><span className={'fim'+(k?' '+k:'')}>{m.imam_foto_url?<img src={m.imam_foto_url} alt={'Foto '+(m.imam_nama||'imam masjid')}/>:<span aria-hidden="true">{inisial((m.imam_nama||'Imam').split(',')[0])}</span>}</span>;
-const Ayat=({t})=>t.ayat_arab||t.ayat_arti?<figure className="ayt">{t.ayat_arab&&<p className="ar" lang="ar" dir="rtl">{t.ayat_arab}</p>}{t.ayat_arti&&<p className="ma">{t.ayat_arti}</p>}{t.ayat_sumber&&<figcaption>{t.ayat_sumber}</figcaption>}</figure>:null;
+// sumber yang ikut tertulis di akhir arti tidak ditampilkan dua kali
+const artiAyat=t=>t.ayat_sumber?(t.ayat_arti||'').replace(/\s*\((?:QS|Q\.S|HR|H\.R)[^()]*\)[.\s]*$/i,''):t.ayat_arti;
+const Ayat=({t})=>t.ayat_arab||t.ayat_arti?<figure className="ayt">{t.ayat_arab&&<p className="ar" lang="ar" dir="rtl">{t.ayat_arab}</p>}{t.ayat_arti&&<p className="ma">{artiAyat(t)}</p>}{t.ayat_sumber&&<figcaption>{t.ayat_sumber}</figcaption>}</figure>:null;
 const DaftarEdisi=({b,d})=><ul className="eds">{b.map(t=><li key={t.id}><a href={d+'/tausiah/'+t.id}><small>{tglPanjang(t.tanggal)}</small><b>{t.judul}</b></a></li>)}</ul>;
 // paragraf pembuka berupa sapaan dilewati supaya cuplikannya langsung ke isi
 const cuplik=(t,n)=>{const p=(t||'').split(/\n{2,}/);return potongTeks((p.length>1&&p[0].length<60?p.slice(1):p).join(' '),n)};
@@ -868,6 +878,10 @@ const Kontak=({m})=><div className="dua ktk"><div><h1 className="jdl">Kirim pesa
 
 const LAMA=12;                    // detik untuk setiap tayangan
 const potong=(t,n)=>{t=(t||'').replace(/\s+/g,' ').trim();return t.length>n?t.slice(0,n).replace(/\s+\S*$/,'')+'…':t};
+// isi yang lebih panjang daripada layar dikecilkan sampai muat, tidak pernah terpotong
+function Muatkan({children}){const r=useRef(null);useLayoutEffect(()=>{const e=r.current&&r.current.querySelector('.tay:not(.tps)');if(!e)return;
+  const pas=()=>{const k=r.current.getBoundingClientRect(),c=k.height*.03;for(let z=1;z>.34;z-=.05){e.style.zoom=z;if([...e.querySelectorAll('h2,p,b,span,small,strong,dd,dt,blockquote')].every(x=>{const q=x.getBoundingClientRect();return !q.height||q.top>=k.top+c&&q.bottom<=k.bottom-c&&q.right<=k.right+1}))break}};
+  pas();document.fonts&&document.fonts.ready.then(pas);addEventListener('resize',pas);return()=>removeEventListener('resize',pas)},[]);return <div ref={r} style={{position:'absolute',inset:0}}>{children}</div>}
 function Tayang({s,m}){
   if(s.t==='poster')return <div className="tay tps"><i style={{backgroundImage:`url("${s.g}")`}}/><img src={s.g} alt={s.judul}/></div>;
   if(s.t==='kas')return <div className="tay kasv"><header><h2>{s.nama}</h2><p>{s.masa}</p></header><div className="sal"><span>Saldo akhir</span><b>{rp(s.akhir)}</b></div><dl><div><dt>Saldo awal</dt><dd>{rp(s.awal)}</dd></div><div className="msk"><dt>Pemasukan</dt><dd>{rp(s.masuk)}</dd></div><div className="klr"><dt>Pengeluaran</dt><dd>{rp(s.keluar)}</dd></div></dl></div>;
@@ -876,7 +890,7 @@ function Tayang({s,m}){
   if(s.t==='jumat'){const j=s.j;return <div className={'tay jmt'+((j.khatib+(j.tema||'')).length>62?' pj':'')}><svg width="0" height="0" style={{position:'absolute'}} aria-hidden="true"><clipPath id="lkg" clipPathUnits="objectBoundingBox"><path d="M0 1V.42C0 .2 .36 .13 .5 0C.64 .13 1 .2 1 .42V1Z"/></clipPath></svg><Lengkung j={j}/><div><p>Khatib Jumat</p><h2>{j.khatib}</h2>{j.tema&&<p className="tem">“{j.tema}”</p>}<p>{tglPanjang(j.tanggal)}</p>{j.imam&&<p>Imam: {j.imam}</p>}{(j.muazin||j.muazin2)&&<p>Muazin: {[j.muazin,j.muazin2].filter(Boolean).join(' dan ')}</p>}</div></div>}
   if(s.t==='kegiatan')return <div className="tay kgt"><h2>Kajian dan kegiatan</h2>{s.k.map(k=><div key={k.id}><b>{HARI[hariKe(isoWib(new Date(k.t)))]}<small>{jamDari(k.t)}</small></b><div><strong>{k.judul}</strong><span>{[k.pemateri,k.tempat].filter(Boolean).join(', ')}</span></div></div>)}</div>;
   if(s.t==='umum')return <div className={'tay umm'+(s.p.gambar_url?' bg':'')}>{s.p.gambar_url&&<img src={s.p.gambar_url} alt=""/>}<div><p>Pengumuman</p><h2>{s.p.judul}</h2><p className="isi">{potong(s.p.isi,s.p.gambar_url?190:300)}</p></div></div>;
-  return <div className="tay ayv"><blockquote>{potong(s.a.ayat_arti,330)}</blockquote><p>{s.a.ayat_sumber}</p></div>}
+  return <div className="tay ayv"><blockquote>{potong(artiAyat(s.a),900)}</blockquote><p>{s.a.ayat_sumber}</p></div>}
 async function muatTayangan(m){const h=hariIni(),aman=(p,k=[])=>p.catch(()=>k);
   const[kg,um,jm,bk,rk,ps,ts]=await Promise.all([aman(muatKegiatan({masjid_id:m.id})),aman(api.list('berita',{eq:{masjid_id:m.id,jenis:'pengumuman'},urut:'tanggal',turun:true,batas:3})),aman(api.list('petugas_jumat',{eq:{masjid_id:m.id},dari:['tanggal',mulaiJumat(m)],urut:'tanggal',batas:1})),m.tampilkan_kas?aman(muatBuku(m)):[],aman(api.list('rekening',{eq:{masjid_id:m.id},urut:'id'})),aman(api.list('poster_tv',{eq:{masjid_id:m.id},urut:'urutan'})),aman(api.list('tausiah',{eq:{masjid_id:m.id,seri:'imam'},urut:'tanggal',turun:true,batas:1}))]);
   const hd=bk.filter(b=>b.aktif),isi=[];
@@ -896,9 +910,9 @@ function Layar({m}){const kini=useKini(),b=berikut(kini,m),im=useImam(m),[n,sn]=
   // layar padam dari 5 menit sebelum waktu Jumat masuk sampai 45 menit sesudahnya
   const padam=jumat&&sejak('dzuhur')>=-300&&sejak('dzuhur')<2700;
   const w=wib(kini).toISOString(),i=x.sl.length?Math.floor(kini/1000/LAMA)%x.sl.length:0,s=x.sl[i],hening=lw||!s,imsak=(hijriah(b.iso,m.koreksi_hijriah)||{}).b===9;
-  return <div className={'tv'+(hening?' hening':'')} data-tema={m.tema} onDoubleClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()} title="Klik dua kali untuk layar penuh"><header><div><h1>{m.nama}</h1><p>{tglPanjang(b.iso)}, {teksH(b.iso,m.koreksi_hijriah)}</p></div><div className="jam">{w.slice(11,16).replace(':','.')}<span style={{fontSize:'.45em',color:'var(--k)'}}> {w.slice(17,19)}</span></div></header>
+  return <div className={'tv'+(hening?' hening':'')+(jum||lw&&si<=0?' shalat':'')} data-tema={m.tema} onDoubleClick={()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()} title="Klik dua kali untuk layar penuh"><header><div><h1>{m.nama}</h1><p>{tglPanjang(b.iso)}, {teksH(b.iso,m.koreksi_hijriah)}</p></div><div className="jam">{w.slice(11,16).replace(':','.')}<span style={{fontSize:'.45em',color:'var(--k)'}}> {w.slice(17,19)}</span></div></header>
   <div className="tengah"><Langit b={b}/><div className="pesanb">{jum?<><span>Waktu Jumat telah masuk</span><b className="kt">Dengarkan khutbah</b></>:lw&&si<=0?<><span>Shalat {lw[1]}</span><b className="kt">Luruskan dan rapatkan saf</b><span>Mohon matikan suara telepon</span></>:lw?<><span>Iqamah {lw[1]} dalam</span><b>{String(Math.floor(si/60)).padStart(2,'0')}:{String(si%60).padStart(2,'0')}</b>{im(b.iso,lw[0])&&<span>Imam {im(b.iso,lw[0])}</span>}</>:<><span>Menuju {b.nama}</span><b>{b.hms}</b>{imamBerikut(b,im)&&<span>Imam {imamBerikut(b,im)}</span>}</>}</div>
-    {!hening&&<div className="panel"><Tayang key={i+s.t} s={s} m={m}/>{x.sl.length>1&&<div className="ttk" aria-hidden="true">{x.sl.map((_,k)=><i key={k} className={k===i?'on':''}/>)}</div>}</div>}</div>
+    {!hening&&<div className="panel"><Muatkan key={i+s.t}><Tayang s={s} m={m}/></Muatkan>{x.sl.length>1&&<div className="ttk" aria-hidden="true">{x.sl.map((_,k)=><i key={k} className={k===i?'on':''}/>)}</div>}</div>}</div>
   <div className="enam" style={imsak?{gridTemplateColumns:'repeat(7,1fr)'}:null}>{imsak&&<div><span>Imsak</span><b className="num">{jm(b.s.subuh-10)}</b></div>}{[WAKTU[0],['terbit','Terbit'],...WAKTU.slice(1)].map(([k,nm])=><div key={k} className={(lw?lw[0]:b.kunci)===k?'dekat':''}><span>{k==='dzuhur'&&jumat?'Jumat':nm}</span><b className="num">{jm(b.s[k])}</b></div>)}</div>
   <div className="jalan"><span>{lw&&si<=0||jum?'':x.t.join('     ✦     ')||m.nama}</span></div>
   {padam&&<div className="padam" aria-hidden="true"/>}</div>}
